@@ -114,6 +114,40 @@ public class CustomerRequestService {
 
         return ServiceRequestMapper.toResponse(saved);
     }
+    @Transactional
+    public ServiceRequestResponse closeRequest(String email, Long id) {
+        User customer = getUser(email);
+        ServiceRequest request = findOwnedRequest(customer, id);
+
+        Status oldStatus = request.getStatus();
+        StatusTransitions.require(oldStatus, Status.CLOSED);
+
+        request.setStatus(Status.CLOSED);
+        ServiceRequest saved = requestRepository.save(request);
+        writeHistory(saved, customer, oldStatus, Status.CLOSED, "Closed by customer");
+
+        return ServiceRequestMapper.toResponse(saved);
+    }
+
+    @Transactional
+    public ServiceRequestResponse reopenRequest(String email, Long id, String reason) {
+        User customer = getUser(email);
+        ServiceRequest request = findOwnedRequest(customer, id);
+
+        Status oldStatus = request.getStatus();
+        if (oldStatus != Status.RESOLVED) {
+            throw new BadRequestException(
+                    "Only resolved requests can be reopened. Current status: " + oldStatus);
+        }
+
+        request.setStatus(Status.IN_PROGRESS);
+        request.setResolutionNotes(null);
+        ServiceRequest saved = requestRepository.save(request);
+        writeHistory(saved, customer, oldStatus, Status.IN_PROGRESS,
+                "Reopened by customer: " + reason.trim());
+
+        return ServiceRequestMapper.toResponse(saved);
+    }
 
     private User getUser(String email) {
         return userRepository.findByEmail(email)

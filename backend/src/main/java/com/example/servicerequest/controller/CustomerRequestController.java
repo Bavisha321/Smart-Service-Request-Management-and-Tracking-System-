@@ -1,5 +1,6 @@
 package com.example.servicerequest.controller;
 
+import com.example.servicerequest.dto.request.ReasonRequest;
 import com.example.servicerequest.dto.request.ServiceRequestCancelRequest;
 import com.example.servicerequest.dto.request.ServiceRequestCreateRequest;
 import com.example.servicerequest.dto.response.PageResponse;
@@ -67,5 +68,21 @@ public class CustomerRequestController {
             Authentication authentication) {
         String reason = (body == null) ? null : body.getReason();
         return ResponseEntity.ok(requestService.cancelRequest(authentication.getName(), id, reason));
+    }
+
+    @PostMapping("/{id}/close")
+    public ResponseEntity<ServiceRequestResponse> closeRequest(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(requestService.closeRequest(authentication.getName(), id));
+    }
+
+    @PostMapping("/{id}/reopen")
+    public ResponseEntity<ServiceRequestResponse> reopenRequest(
+            @PathVariable Long id,
+            @Valid @RequestBody ReasonRequest body,
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                requestService.reopenRequest(authentication.getName(), id, body.getReason()));
     }
 }

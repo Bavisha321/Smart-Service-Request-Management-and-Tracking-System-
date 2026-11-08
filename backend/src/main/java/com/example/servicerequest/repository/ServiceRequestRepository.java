@@ -19,6 +19,13 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
     Optional<ServiceRequest> findByIdAndCustomerId(Long id, Long customerId);
 
     @EntityGraph(attributePaths = {"customer", "assignedTo"})
+    Optional<ServiceRequest> findByIdAndAssignedToId(Long id, Long workerId);
+
+    @EntityGraph(attributePaths = {"customer", "assignedTo"})
+    @Query("SELECT r FROM ServiceRequest r WHERE r.id = :id")
+    Optional<ServiceRequest> findWithPartiesById(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"customer", "assignedTo"})
     @Query("""
             SELECT r FROM ServiceRequest r
             WHERE r.customer.id = :customerId
@@ -34,4 +41,14 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
                                            @Param("priority") Priority priority,
                                            @Param("search") String search,
                                            Pageable pageable);
+
+    @EntityGraph(attributePaths = {"customer", "assignedTo"})
+    @Query("""
+            SELECT r FROM ServiceRequest r
+            WHERE r.assignedTo.id = :workerId
+              AND (:status IS NULL OR r.status = :status)
+            """)
+    Page<ServiceRequest> searchForWorker(@Param("workerId") Long workerId,
+                                         @Param("status") Status status,
+                                         Pageable pageable);
 }
