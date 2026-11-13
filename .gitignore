@@ -16,3 +16,9 @@ dist/
 .env
 *.env
 application-local.properties
+
+# Unrelated practice projects
+FirstSpringBootProje/
+HibernateCrud/
+JdbcCrud/
+Sb2/
