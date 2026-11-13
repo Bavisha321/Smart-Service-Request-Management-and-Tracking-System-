@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, Long> {
@@ -51,4 +53,31 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
     Page<ServiceRequest> searchForWorker(@Param("workerId") Long workerId,
                                          @Param("status") Status status,
                                          Pageable pageable);
+
+    @EntityGraph(attributePaths = {"customer", "assignedTo"})
+    @Query("""
+            SELECT r FROM ServiceRequest r
+            WHERE (:status IS NULL OR r.status = :status)
+              AND (:priority IS NULL OR r.priority = :priority)
+              AND (:category IS NULL OR r.category = :category)
+              AND (:assignedToId IS NULL OR r.assignedTo.id = :assignedToId)
+              AND (:customerId IS NULL OR r.customer.id = :customerId)
+              AND (:unassigned = FALSE OR r.assignedTo IS NULL)
+              AND (:overdue = FALSE
+                   OR (r.dueDate < :now AND r.status NOT IN :finished))
+              AND (LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%'))
+                   OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%'))
+                   OR LOWER(r.customer.fullName) LIKE LOWER(CONCAT('%', :search, '%')))
+            """)
+    Page<ServiceRequest> searchForAdmin(@Param("status") Status status,
+                                        @Param("priority") Priority priority,
+                                        @Param("category") Category category,
+                                        @Param("assignedToId") Long assignedToId,
+                                        @Param("customerId") Long customerId,
+                                        @Param("unassigned") boolean unassigned,
+                                        @Param("overdue") boolean overdue,
+                                        @Param("search") String search,
+                                        @Param("now") LocalDateTime now,
+                                        @Param("finished") List<Status> finished,
+                                        Pageable pageable);
 }
