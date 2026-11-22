@@ -80,4 +80,45 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
                                         @Param("now") LocalDateTime now,
                                         @Param("finished") List<Status> finished,
                                         Pageable pageable);
+
+
+    @Query("SELECT r.status, COUNT(r) FROM ServiceRequest r GROUP BY r.status")
+    List<Object[]> countByStatusGrouped();
+
+    @Query("SELECT r.priority, COUNT(r) FROM ServiceRequest r GROUP BY r.priority")
+    List<Object[]> countByPriorityGrouped();
+
+    @Query("SELECT r.category, COUNT(r) FROM ServiceRequest r GROUP BY r.category")
+    List<Object[]> countByCategoryGrouped();
+
+    @Query("""
+            SELECT COUNT(r) FROM ServiceRequest r
+            WHERE r.dueDate < :now AND r.status NOT IN :finished
+            """)
+    long countOverdue(@Param("now") LocalDateTime now,
+                      @Param("finished") List<Status> finished);
+
+    @Query("SELECT r.status, COUNT(r) FROM ServiceRequest r WHERE r.customer.id = :customerId GROUP BY r.status")
+    List<Object[]> countByStatusForCustomer(@Param("customerId") Long customerId);
+
+    @Query("""
+            SELECT COUNT(r) FROM ServiceRequest r
+            WHERE r.customer.id = :customerId
+              AND r.dueDate < :now AND r.status NOT IN :finished
+            """)
+    long countOverdueForCustomer(@Param("customerId") Long customerId,
+                                 @Param("now") LocalDateTime now,
+                                 @Param("finished") List<Status> finished);
+
+    @Query("SELECT r.status, COUNT(r) FROM ServiceRequest r WHERE r.assignedTo.id = :workerId GROUP BY r.status")
+    List<Object[]> countByStatusForWorker(@Param("workerId") Long workerId);
+
+    @Query("""
+            SELECT COUNT(r) FROM ServiceRequest r
+            WHERE r.assignedTo.id = :workerId
+              AND r.dueDate < :now AND r.status NOT IN :finished
+            """)
+    long countOverdueForWorker(@Param("workerId") Long workerId,
+                               @Param("now") LocalDateTime now,
+                               @Param("finished") List<Status> finished);
 }
